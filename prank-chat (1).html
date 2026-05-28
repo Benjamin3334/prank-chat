@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Prank Chat Generator</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root {
+    --blue: #1A84FF;
+    --font: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  }
+
+  /* ══════ SETUP ══════ */
+  body {
+    font-family: var(--font);
+    background: linear-gradient(160deg,#a8d8f8 0%,#b8e0ff 30%,#d0ecff 60%,#e8f4ff 100%);
+    min-height:100vh; display:flex; flex-direction:column; align-items:center;
+    padding:24px 0 60px;
+  }
+  #setup-panel { width:100%; max-width:480px; padding:20px 16px; display:flex; flex-direction:column; gap:14px; }
+  .panel-title { text-align:center; font-size:28px; font-weight:700; color:#1a1a2e; letter-spacing:-0.5px; margin-bottom:2px; }
+  .panel-sub { text-align:center; font-size:13px; color:rgba(0,0,0,0.45); margin-bottom:6px; }
+  .glass-card {
+    background:rgba(255,255,255,0.18); backdrop-filter:blur(28px); -webkit-backdrop-filter:blur(28px);
+    border:1.5px solid rgba(255,255,255,0.45); border-radius:22px;
+    box-shadow:0 8px 32px rgba(0,0,0,0.18); padding:16px;
+  }
+  .section-label { font-size:11px; font-weight:600; color:rgba(0,0,0,0.45); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:10px; }
+  .row { display:flex; align-items:center; gap:10px; }
+  #avatar-preview {
+    width:52px; height:52px; border-radius:50%;
+    background:linear-gradient(135deg,#5c5ce0,#3d3d8f);
+    display:flex; align-items:center; justify-content:center;
+    font-size:22px; font-weight:600; color:#fff;
+    cursor:pointer; flex-shrink:0; overflow:hidden; border:2px solid rgba(255,255,255,0.5); position:relative;
+  }
+  #avatar-preview img { width:100%; height:100%; object-fit:cover; position:absolute; }
+  #avatar-file { display:none; }
+  .ios-input {
+    flex:1; background:rgba(255,255,255,0.55); border:1.5px solid rgba(255,255,255,0.7);
+    border-radius:12px; padding:10px 14px; font-size:16px; font-family:var(--font); color:#1c1c1e;
+    outline:none; -webkit-appearance:none;
+  }
+  .ios-input::placeholder { color:rgba(0,0,0,0.35); }
+  .ios-input:focus { border-color:var(--blue); }
+  .script-box {
+    width:100%; background:rgba(255,255,255,0.55); border:1.5px solid rgba(255,255,255,0.7);
+    border-radius:14px; padding:12px 14px; font-size:14px; font-family:var(--font); color:#1c1c1e;
+    outline:none; resize:vertical; min-height:90px; line-height:1.55; -webkit-appearance:none;
+  }
+  .script-box:focus { border-color:var(--blue); }
+  .photo-slots { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .photo-slot {
+    position:relative; width:68px; height:68px; border-radius:12px;
+    background:rgba(255,255,255,0.5); border:1.5px dashed rgba(0,122,255,0.5);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; overflow:hidden; font-size:26px; color:var(--blue);
+  }
+  .photo-slot img { width:100%; height:100%; object-fit:cover; position:absolute; }
+  .photo-slot .slot-label {
+    position:absolute; bottom:3px; left:0; right:0; text-align:center;
+    font-size:9px; font-weight:600; color:var(--blue);
+    background:rgba(255,255,255,0.7); border-radius:0 0 10px 10px;
+  }
+  .photo-slot input { display:none; }
+  .countdown-row { display:flex; align-items:center; gap:10px; }
+  .countdown-row label { font-size:14px; color:#1c1c1e; flex:1; }
+  .stepper { display:flex; align-items:center; gap:8px; }
+  .step-btn {
+    width:30px; height:30px; border-radius:50%; background:var(--blue); color:#fff; border:none;
+    font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+  #countdown-val { font-size:16px; font-weight:600; min-width:20px; text-align:center; color:#1c1c1e; }
+  .gen-btn {
+    width:100%; padding:16px; background:var(--blue); color:#fff; border:none; border-radius:16px;
+    font-size:17px; font-weight:600; font-family:var(--font); cursor:pointer;
+    box-shadow:0 4px 20px rgba(0,122,255,0.35); transition:transform 0.1s;
+  }
+  .gen-btn:active { transform:scale(0.97); }
+  .hint { font-size:12px; color:rgba(0,0,0,0.4); margin-top:6px; line-height:1.5; }
+  .hint code { background:rgba(0,0,0,0.07); border-radius:4px; padding:1px 4px; font-size:11px; }
+
+  /* ══════ COUNTDOWN ══════ */
+  #countdown-overlay {
+    display:none; position:fixed; inset:0; z-index:300;
+    background:rgba(0,0,0,0.75); backdrop-filter:blur(12px);
+    align-items:center; justify-content:center; flex-direction:column; gap:14px;
+  }
+  #countdown-overlay.show { display:flex; }
+  .cd-label { font-size:17px; color:rgba(255,255,255,0.6); letter-spacing:3px; text-transform:uppercase; }
+  .cd-num { font-size:110px; font-weight:800; color:#fff; animation:cdpop 0.6s ease-out; }
+  @keyframes cdpop { 0%{transform:scale(1.8);opacity:0} 60%{transform:scale(0.88)} 100%{transform:scale(1);opacity:1} }
+
+  /* ══════ CHAT SCREEN ══════ */
+  #chat-screen {
+    display:none; width:100%; max-width:430px; height:100svh;
+    position:fixed; top:0; left:50%; transform:translateX(-50%);
+    background:#000; flex-direction:column; overflow:hidden; z-index:200;
+  }
+
+  /* Status bar */
+  .status-bar {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 20px 4px; flex-shrink:0; color:#fff;
+  }
+  .sb-time { font-size:16px; font-weight:700; letter-spacing:-0.3px; }
+  .sb-icons { display:flex; align-items:center; gap:6px; }
+  .sb-signal { display:flex; align-items:flex-end; gap:1.5px; }
+  .sb-signal span { background:#fff; border-radius:1px; width:3px; }
+  .sb-signal span:nth-child(1){ height:4px; }
+  .sb-signal span:nth-child(2){ height:7px; }
+  .sb-signal span:nth-child(3){ height:10px; }
+  .sb-signal span:nth-child(4){ height:13px; opacity:0.35; }
+  .sb-lte { font-size:13px; font-weight:600; color:#fff; letter-spacing:-0.2px; }
+  .sb-battery {
+    background:#fff; border-radius:4px; padding:2px 5px;
+    font-size:11px; font-weight:700; color:#000; position:relative;
+  }
+  .sb-battery::after {
+    content:''; position:absolute; right:-4px; top:50%; transform:translateY(-50%);
+    width:2px; height:7px; background:rgba(255,255,255,0.4); border-radius:0 2px 2px 0;
+  }
+
+  /* ── NAV BAR — exact match to screenshot ── */
+  .nav-bar {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:4px 14px 14px;
+    flex-shrink:0;
+    position:relative;
+    /* NO background/border — transparent like real iOS messages nav */
+  }
+
+  /* Back pill — large dark rounded rectangle, ‹ then white pill number */
+  .nav-back-btn {
+    display:flex; align-items:center; gap:0px;
+    cursor:pointer; flex-shrink:0;
+    background:#2C2C2E;
+    border-radius:30px;
+    padding:6px 14px 6px 8px;
+    gap:2px;
+  }
+  .nav-back-chevron {
+    color:var(--blue); font-size:22px; font-weight:300; line-height:1;
+    margin-right:2px;
+  }
+  .nav-back-count {
+    background:#fff; color:#000;
+    border-radius:20px; padding:1px 9px;
+    font-size:14px; font-weight:600;
+  }
+
+  /* Center — avatar LARGER, overlapping, name in dark pill below */
+  .nav-center {
+    position:absolute; left:50%; transform:translateX(-50%);
+    display:flex; flex-direction:column; align-items:center;
+    gap:0px;
+    /* allow overflow so avatar can be big */
+  }
+  .nav-avatar {
+    width:56px; height:56px; border-radius:50%;
+    background:linear-gradient(135deg,#5c5ce0,#3d3d8f);
+    display:flex; align-items:center; justify-content:center;
+    font-size:24px; font-weight:700; color:#fff;
+    overflow:hidden; position:relative;
+    /* slight shadow ring */
+    box-shadow:0 0 0 2px rgba(255,255,255,0.1);
+    flex-shrink:0;
+  }
+  .nav-avatar img { width:100%; height:100%; object-fit:cover; position:absolute; }
+  /* Name pill — dark pill exactly like screenshot */
+  .nav-name-pill {
+    background:#2C2C2E;
+    border-radius:20px;
+    padding:4px 12px 4px 14px;
+    display:flex; align-items:center; gap:3px;
+    margin-top:4px;
+  }
+  .nav-name-text { font-size:14px; font-weight:600; color:#fff; }
+  .nav-name-chevron { color:rgba(255,255,255,0.6); font-size:13px; font-weight:500; }
+
+  /* Video button — dark circle with outlined camera icon */
+  .nav-video-btn {
+    width:40px; height:40px; border-radius:50%;
+    background:#2C2C2E;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; flex-shrink:0;
+  }
+
+  /* Messages */
+  .messages-area {
+    flex:1; overflow-y:auto; padding:8px 10px 6px;
+    display:flex; flex-direction:column; gap:3px;
+    scroll-behavior:smooth; background:#000;
+  }
+  .messages-area::-webkit-scrollbar { display:none; }
+  .date-sep { text-align:center; font-size:12px; color:rgba(255,255,255,0.4); margin:8px 0 6px; }
+
+  .bubble-wrap {
+    display:flex; flex-direction:column; max-width:76%;
+    opacity:0; transition:opacity 0.25s, transform 0.25s; transform:translateY(6px);
+  }
+  .bubble-wrap.show { opacity:1; transform:translateY(0); }
+  .bubble-wrap.me { align-self:flex-end; align-items:flex-end; }
+  .bubble-wrap.them { align-self:flex-start; align-items:flex-start; }
+
+  .bubble { padding:10px 14px; font-size:16px; line-height:1.38; word-break:break-word; }
+  .bubble.them { background:#1C1C1E; color:#fff; border-radius:20px 20px 20px 5px; }
+  .bubble.me { background:var(--blue); color:#fff; border-radius:20px 20px 5px 20px; }
+
+  .bubble.photo-bubble { padding:0; background:transparent; border-radius:18px; max-width:230px; }
+  .bubble.photo-bubble img { display:block; width:100%; border-radius:18px; max-width:230px; }
+
+  .meta-text { font-size:12px; color:rgba(255,255,255,0.4); margin-top:3px; padding:0 4px; }
+  .bubble-wrap.me .meta-text { text-align:right; }
+  .meta-text.read { color:rgba(255,255,255,0.55); }
+
+  /* Typing indicator */
+  .typing-wrap { display:none; align-self:flex-start; align-items:center; padding:0 10px; margin:2px 0; }
+  .typing-wrap.active { display:flex; }
+  .typing-bubble { background:#1C1C1E; border-radius:20px 20px 20px 5px; padding:12px 16px; display:flex; gap:5px; align-items:center; }
+  .dot { width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,0.45); animation:dp 1.3s infinite; }
+  .dot:nth-child(2){ animation-delay:0.18s; }
+  .dot:nth-child(3){ animation-delay:0.36s; }
+  @keyframes dp { 0%,80%,100%{transform:scale(0.65);opacity:0.35} 40%{transform:scale(1);opacity:1} }
+
+  /* Input bar */
+  .input-bar {
+    display:flex; align-items:center; gap:9px; padding:8px 12px 10px;
+    background:rgba(20,20,22,0.97); border-top:0.5px solid rgba(255,255,255,0.1); flex-shrink:0;
+  }
+  .input-plus {
+    width:32px; height:32px; border-radius:50%;
+    background:#2C2C2E; border:none;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--blue); font-size:20px; flex-shrink:0; cursor:pointer;
+  }
+  .input-pill-wrap {
+    flex:1; position:relative; background:#2C2C2E;
+    border-radius:22px; display:flex; align-items:center;
+    padding:9px 40px 9px 14px; min-height:38px;
+    border:0.5px solid rgba(255,255,255,0.1);
+  }
+  .input-pill-text {
+    flex:1; font-size:16px; color:#fff; font-family:var(--font);
+    background:transparent; border:none; outline:none;
+    pointer-events:none; white-space:nowrap; overflow:hidden;
+  }
+  .input-pill-placeholder { color:rgba(255,255,255,0.3); }
+  .input-mic { position:absolute; right:12px; top:50%; transform:translateY(-50%); color:rgba(255,255,255,0.35); font-size:16px; }
+
+  /* Dark keyboard */
+  .kb-sim { background:#1C1C1E; border-top:0.5px solid rgba(255,255,255,0.08); padding:8px 4px 4px; flex-shrink:0; display:none; }
+  .kb-sim.visible { display:block; }
+  .kb-autocorrect { display:flex; align-items:center; justify-content:space-between; padding:4px 8px 8px; gap:4px; }
+  .kb-ac-word { flex:1; text-align:center; font-size:15px; color:#fff; padding:4px 0; border-radius:6px; background:rgba(255,255,255,0.05); font-style:italic; }
+  .kb-ac-word.center { background:rgba(255,255,255,0.1); font-style:normal; }
+  .kb-ac-sep { width:0.5px; height:20px; background:rgba(255,255,255,0.15); }
+  .kb-row { display:flex; gap:5px; margin-bottom:9px; justify-content:center; padding:0 3px; }
+  .kb-key {
+    height:44px; border-radius:8px; display:flex; align-items:center; justify-content:center;
+    font-family:var(--font); font-size:17px; font-weight:400; cursor:default; user-select:none; flex:1;
+    color:#fff; background:#3A3A3C; box-shadow:0 1px 0 rgba(0,0,0,0.6); transition:background 0.07s;
+  }
+  .kb-key.dark { background:#1C1C1E; }
+  .kb-key.active { background:#636366; }
+  .kb-key.xwide { max-width:52px; font-size:15px; }
+  .kb-key.space { max-width:185px; font-size:15px; color:rgba(255,255,255,0.7); }
+  .kb-bottom { height:env(safe-area-inset-bottom,10px); background:#1C1C1E; }
+</style>
+</head>
+<body>
+
+<!-- ══ SETUP PANEL ══ -->
+<div id="setup-panel">
+  <div class="panel-title">📱 Prank Chat</div>
+  <div class="panel-sub">iOS iMessage Fake Chat Generator</div>
+
+  <div class="glass-card">
+    <div class="section-label">Recipient Info</div>
+    <div class="row">
+      <div id="avatar-preview" onclick="document.getElementById('avatar-file').click()">
+        <span id="avatar-initials">M</span>
+        <input type="file" id="avatar-file" accept="image/*" onchange="loadAvatar(event)">
+      </div>
+      <input class="ios-input" id="recipient-name" placeholder="Recipient name…" value="My Baby" oninput="updateInitials()">
+    </div>
+  </div>
+
+  <div class="glass-card">
+    <div class="section-label">Status Bar</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;">
+      <input class="ios-input" id="sb-time" placeholder="Time e.g. 23:28" value="23:28" style="max-width:130px;">
+      <input class="ios-input" id="sb-network" placeholder="Network e.g. LTE" value="LTE" style="max-width:100px;">
+      <input class="ios-input" id="sb-battery" placeholder="Battery e.g. 26" value="26" style="max-width:90px;">
+      <input class="ios-input" id="back-count" placeholder="Back # e.g. 331" value="331" style="max-width:110px;">
+    </div>
+  </div>
+
+  <div class="glass-card">
+    <div class="section-label">Chat Photos (Sender Only)</div>
+    <div class="photo-slots" id="photo-slots">
+      <div class="photo-slot" id="slot-0" onclick="document.getElementById('pf-0').click()">＋<div class="slot-label">photo1</div><input type="file" id="pf-0" accept="image/*" onchange="loadPhoto(event,0)"></div>
+      <div class="photo-slot" id="slot-1" onclick="document.getElementById('pf-1').click()">＋<div class="slot-label">photo2</div><input type="file" id="pf-1" accept="image/*" onchange="loadPhoto(event,1)"></div>
+      <div class="photo-slot" id="slot-2" onclick="document.getElementById('pf-2').click()">＋<div class="slot-label">photo3</div><input type="file" id="pf-2" accept="image/*" onchange="loadPhoto(event,2)"></div>
+    </div>
+    <div class="hint">Use <code>me: photo1</code> in the live chat script to send a photo inline.</div>
+  </div>
+
+  <div class="glass-card">
+    <div class="section-label">Prior Chat (static, shown at top)</div>
+    <textarea class="script-box" id="recent-script" placeholder="me: Hey&#10;them: Hi!"></textarea>
+    <div class="hint">Each line: <code>me: message</code> or <code>them: message</code></div>
+  </div>
+
+  <div class="glass-card">
+    <div class="section-label">Live Chat (animated, plays in real-time)</div>
+    <textarea class="script-box" id="live-script" placeholder="them: Your getting sued&#10;me: What?!&#10;me: photo1&#10;them: Yeah…"></textarea>
+    <div class="hint">Sender shows Delivered → Read. Photos appear instantly — no typing animation.</div>
+  </div>
+
+  <div class="glass-card">
+    <div class="section-label">Countdown Before Chat Starts</div>
+    <div class="countdown-row">
+      <label>Seconds countdown</label>
+      <div class="stepper">
+        <button class="step-btn" onclick="changeCount(-1)">−</button>
+        <span id="countdown-val">3</span>
+        <button class="step-btn" onclick="changeCount(1)">+</button>
+      </div>
+    </div>
+  </div>
+
+  <button class="gen-btn" onclick="startPreview()">▶ Generate Chat Preview</button>
+</div>
+
+<!-- ══ COUNTDOWN ══ -->
+<div id="countdown-overlay">
+  <div class="cd-label">Get Ready</div>
+  <div class="cd-num" id="cd-num">3</div>
+</div>
+
+<!-- ══ CHAT SCREEN ══ -->
+<div id="chat-screen">
+
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <span class="sb-time" id="cs-time">23:28</span>
+    <div class="sb-icons">
+      <div class="sb-signal"><span></span><span></span><span></span><span></span></div>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="white" style="opacity:0.9">
+        <path d="M8 9.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/>
+        <path d="M8 6.2c1.5 0 2.85.6 3.84 1.57l1.06-1.06A6.47 6.47 0 0 0 8 4.7a6.47 6.47 0 0 0-4.9 2.01l1.06 1.06A4.48 4.48 0 0 1 8 6.2z" opacity=".8"/>
+        <path d="M8 2.8c2.35 0 4.47.95 6.01 2.49l1.06-1.06A9 9 0 0 0 8 1.3a9 9 0 0 0-7.07 2.93l1.06 1.06A6.97 6.97 0 0 1 8 2.8z" opacity=".5"/>
+      </svg>
+      <span class="sb-lte" id="cs-network">LTE</span>
+      <span class="sb-battery" id="cs-battery">26</span>
+    </div>
+  </div>
+
+  <!-- Nav Bar — exact iOS Messages dark style -->
+  <div class="nav-bar">
+    <!-- Left: dark pill with ‹ and white number -->
+    <div class="nav-back-btn" onclick="backToSetup()">
+      <span class="nav-back-chevron">‹</span>
+      <span class="nav-back-count" id="cs-back-count">331</span>
+    </div>
+
+    <!-- Center: big avatar + name pill below -->
+    <div class="nav-center">
+      <div class="nav-avatar" id="chat-avatar">
+        <span id="chat-initials">M</span>
+      </div>
+      <div class="nav-name-pill">
+        <span class="nav-name-text" id="chat-name">My Baby</span>
+        <span class="nav-name-chevron">›</span>
+      </div>
+    </div>
+
+    <!-- Right: dark circle with outlined video camera icon -->
+    <div class="nav-video-btn">
+      <svg width="22" height="16" viewBox="0 0 22 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0.5" y="1.5" width="13" height="13" rx="2.5" stroke="white" stroke-width="1.5"/>
+        <path d="M13.5 5.8L20.5 2.5V13.5L13.5 10.2V5.8Z" stroke="white" stroke-width="1.5" stroke-linejoin="round"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div class="messages-area" id="messages-area">
+    <div class="date-sep" id="date-sep">Today 23:27</div>
+  </div>
+
+  <!-- Typing indicator (below messages area) -->
+  <div class="typing-wrap" id="typing-wrap">
+    <div class="typing-bubble">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+  </div>
+
+  <!-- Input bar -->
+  <div class="input-bar">
+    <div class="input-plus">+</div>
+    <div class="input-pill-wrap">
+      <span class="input-pill-text input-pill-placeholder" id="input-pill">iMessage</span>
+      <span class="input-mic">
+        <svg width="14" height="20" viewBox="0 0 14 20" fill="none">
+          <rect x="3" y="0" width="8" height="13" rx="4" stroke="rgba(255,255,255,0.4)" stroke-width="1.5"/>
+          <path d="M1 9c0 3.31 2.69 6 6 6s6-2.69 6-6" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="7" y1="15" x2="7" y2="19" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="4" y1="19" x2="10" y2="19" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </span>
+    </div>
+  </div>
+
+  <!-- Dark keyboard -->
+  <div class="kb-sim" id="kb-sim">
+    <div class="kb-autocorrect">
+      <div class="kb-ac-word" id="ac-left">"..."</div>
+      <div class="kb-ac-sep"></div>
+      <div class="kb-ac-word center" id="ac-center">...</div>
+      <div class="kb-ac-sep"></div>
+      <div class="kb-ac-word" id="ac-right">OK</div>
+    </div>
+    <div class="kb-row">
+      <div class="kb-key">q</div><div class="kb-key">w</div><div class="kb-key">e</div>
+      <div class="kb-key">r</div><div class="kb-key">t</div><div class="kb-key">y</div>
+      <div class="kb-key">u</div><div class="kb-key">i</div><div class="kb-key">o</div>
+      <div class="kb-key">p</div>
+    </div>
+    <div class="kb-row" style="padding:0 18px;">
+      <div class="kb-key">a</div><div class="kb-key">s</div><div class="kb-key">d</div>
+      <div class="kb-key">f</div><div class="kb-key">g</div><div class="kb-key">h</div>
+      <div class="kb-key">j</div><div class="kb-key">k</div><div class="kb-key">l</div>
+    </div>
+    <div class="kb-row">
+      <div class="kb-key dark xwide" style="font-size:19px;">⇧</div>
+      <div class="kb-key">z</div><div class="kb-key">x</div><div class="kb-key">c</div>
+      <div class="kb-key">v</div><div class="kb-key">b</div><div class="kb-key">n</div>
+      <div class="kb-key">m</div>
+      <div class="kb-key dark xwide" style="font-size:17px;">⌫</div>
+    </div>
+    <div class="kb-row">
+      <div class="kb-key dark xwide" style="max-width:48px;font-size:13px;">123</div>
+      <div class="kb-key dark xwide" style="max-width:44px;font-size:14px;">🌐</div>
+      <div class="kb-key dark space">space</div>
+      <div class="kb-key dark" style="max-width:80px;font-size:14px;">return</div>
+    </div>
+    <div class="kb-bottom"></div>
+  </div>
+</div>
+
+<script>
+let avatarSrc = null;
+let photoSlots = {};
+let countdownSecs = 3;
+
+function updateInitials() {
+  const name = document.getElementById('recipient-name').value.trim();
+  document.getElementById('avatar-initials').textContent = name ? name[0].toUpperCase() : 'M';
+}
+
+function loadAvatar(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    avatarSrc = ev.target.result;
+    const p = document.getElementById('avatar-preview');
+    p.innerHTML = `<img src="${avatarSrc}"><input type="file" id="avatar-file" accept="image/*" onchange="loadAvatar(event)">`;
+  };
+  reader.readAsDataURL(file);
+}
+
+function loadPhoto(e, idx) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    photoSlots[`photo${idx+1}`] = ev.target.result;
+    const slot = document.getElementById(`slot-${idx}`);
+    slot.innerHTML = `<img src="${ev.target.result}"><div class="slot-label">photo${idx+1}</div><input type="file" id="pf-${idx}" accept="image/*" onchange="loadPhoto(event,${idx})">`;
+  };
+  reader.readAsDataURL(file);
+}
+
+function changeCount(d) {
+  countdownSecs = Math.max(0, Math.min(10, countdownSecs + d));
+  document.getElementById('countdown-val').textContent = countdownSecs;
+}
+
+function parseScript(raw) {
+  return raw.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    if (l.toLowerCase().startsWith('me:')) return { side:'me', text:l.slice(3).trim() };
+    if (l.toLowerCase().startsWith('them:')) return { side:'them', text:l.slice(5).trim() };
+    return null;
+  }).filter(Boolean);
+}
+
+function isPhotoRef(text) {
+  const key = text.toLowerCase().replace(/\s+/g,'');
+  return photoSlots[key] ? key : null;
+}
+
+function addBubble(side, text, meta) {
+  const area = document.getElementById('messages-area');
+  const wrap = document.createElement('div');
+  wrap.className = `bubble-wrap ${side}`;
+  const bub = document.createElement('div');
+
+  const photoKey = isPhotoRef(text);
+  if (side === 'me' && photoKey) {
+    bub.className = 'bubble photo-bubble';
+    const img = document.createElement('img');
+    img.src = photoSlots[photoKey];
+    bub.appendChild(img);
+  } else {
+    bub.className = `bubble ${side}`;
+    bub.textContent = text;
+  }
+
+  wrap.appendChild(bub);
+  if (meta) {
+    const m = document.createElement('div');
+    m.className = 'meta-text';
+    m.textContent = meta;
+    wrap.appendChild(m);
+  }
+  area.appendChild(wrap);
+  requestAnimationFrame(() => wrap.classList.add('show'));
+  area.scrollTop = area.scrollHeight;
+  return wrap;
+}
+
+function updateMeta(wrap, text, isRead) {
+  let m = wrap.querySelector('.meta-text');
+  if (!m) { m = document.createElement('div'); m.className = 'meta-text'; wrap.appendChild(m); }
+  m.textContent = text;
+  if (isRead) m.classList.add('read'); else m.classList.remove('read');
+}
+
+function showTyping(show) {
+  document.getElementById('typing-wrap').className = 'typing-wrap' + (show ? ' active' : '');
+  if (show) document.getElementById('messages-area').scrollTop = 99999;
+}
+
+function animateTyping(text, callback) {
+  const pill = document.getElementById('input-pill');
+  const kb = document.getElementById('kb-sim');
+  const acLeft = document.getElementById('ac-left');
+  const acCenter = document.getElementById('ac-center');
+  kb.classList.add('visible');
+  pill.classList.remove('input-pill-placeholder');
+  pill.textContent = '';
+  let i = 0;
+  const interval = setInterval(() => {
+    if (i < text.length) {
+      pill.textContent += text[i];
+      const allKeys = document.querySelectorAll('.kb-key:not(.dark)');
+      const rk = allKeys[Math.floor(Math.random() * allKeys.length)];
+      rk.classList.add('active');
+      setTimeout(() => rk.classList.remove('active'), 90);
+      acLeft.textContent = `"${text.slice(0,i+1)}"`;
+      acCenter.textContent = text.slice(0, i+1);
+      i++;
+    } else {
+      clearInterval(interval);
+      setTimeout(() => {
+        kb.classList.remove('visible');
+        pill.classList.add('input-pill-placeholder');
+        pill.textContent = 'iMessage';
+        callback && callback();
+      }, 180);
+    }
+  }, 55);
+}
+
+async function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function runCountdown() {
+  if (countdownSecs <= 0) return;
+  const overlay = document.getElementById('countdown-overlay');
+  const numEl = document.getElementById('cd-num');
+  overlay.classList.add('show');
+  for (let i = countdownSecs; i >= 1; i--) {
+    numEl.textContent = i;
+    numEl.style.animation = 'none';
+    void numEl.offsetWidth;
+    numEl.style.animation = 'cdpop 0.6s ease-out';
+    await wait(1000);
+  }
+  overlay.classList.remove('show');
+}
+
+async function startPreview() {
+  const name = document.getElementById('recipient-name').value.trim() || 'My Baby';
+  const sbTime = document.getElementById('sb-time').value.trim() || '23:28';
+  const sbNet = document.getElementById('sb-network').value.trim() || 'LTE';
+  const sbBat = document.getElementById('sb-battery').value.trim() || '26';
+  const backCount = document.getElementById('back-count').value.trim() || '331';
+
+  document.getElementById('cs-time').textContent = sbTime;
+  document.getElementById('cs-network').textContent = sbNet;
+  document.getElementById('cs-battery').textContent = sbBat;
+  document.getElementById('cs-back-count').textContent = backCount;
+  document.getElementById('chat-name').textContent = name;
+  document.getElementById('chat-initials').textContent = name[0].toUpperCase();
+
+  const chatAvatar = document.getElementById('chat-avatar');
+  if (avatarSrc) chatAvatar.innerHTML = `<img src="${avatarSrc}">`;
+  else chatAvatar.innerHTML = `<span>${name[0].toUpperCase()}</span>`;
+
+  const area = document.getElementById('messages-area');
+  area.innerHTML = `<div class="date-sep">Today ${sbTime}</div>`;
+  showTyping(false);
+
+  document.getElementById('setup-panel').style.display = 'none';
+  document.getElementById('chat-screen').style.display = 'flex';
+
+  await runCountdown();
+
+  // Prior chat (static)
+  const priorMsgs = parseScript(document.getElementById('recent-script').value);
+  for (const msg of priorMsgs) { addBubble(msg.side, msg.text, null); await wait(60); }
+  if (priorMsgs.length) await wait(300);
+
+  // Live chat (animated)
+  const liveMsgs = parseScript(document.getElementById('live-script').value);
+  for (let i = 0; i < liveMsgs.length; i++) {
+    const msg = liveMsgs[i];
+    if (msg.side === 'me') {
+      const photoKey = isPhotoRef(msg.text);
+      if (photoKey) {
+        // Photo: NO typing animation — just send immediately
+        const wrap = addBubble('me', msg.text, 'Delivered');
+        await wait(1000);
+        updateMeta(wrap, `Read ${sbTime}`, true);
+        await wait(500);
+        if (i + 1 < liveMsgs.length && liveMsgs[i+1].side === 'them') {
+          showTyping(true);
+          await wait(1300);
+          showTyping(false);
+        }
+      } else {
+        // Normal text: animate typing
+        await new Promise(resolve => animateTyping(msg.text, resolve));
+        const wrap = addBubble('me', msg.text, 'Delivered');
+        await wait(1000);
+        updateMeta(wrap, `Read ${sbTime}`, true);
+        await wait(500);
+        if (i + 1 < liveMsgs.length && liveMsgs[i+1].side === 'them') {
+          showTyping(true);
+          await wait(1300);
+          showTyping(false);
+        }
+      }
+    } else {
+      showTyping(false);
+      addBubble('them', msg.text, null);
+      await wait(1500);
+    }
+  }
+}
+
+function backToSetup() {
+  document.getElementById('chat-screen').style.display = 'none';
+  document.getElementById('setup-panel').style.display = 'flex';
+  showTyping(false);
+  document.getElementById('kb-sim').classList.remove('visible');
+  const pill = document.getElementById('input-pill');
+  pill.classList.add('input-pill-placeholder');
+  pill.textContent = 'iMessage';
+}
+
+updateInitials();
+</script>
+</body>
+</html>
